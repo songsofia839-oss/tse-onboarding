@@ -100,10 +100,10 @@ type UpdateTaskBody = {
 };
 
 export const updateTask: RequestHandler = async (req, res, next) => {
-  const error = validationResult(req);
+  const errors = validationResult(req);
   const { _id, title, description, isChecked, dateCreated } = req.body as UpdateTaskBody;
   try {
-    validationErrorParser(error);
+    validationErrorParser(errors);
     const { id } = req.params;
     if (_id !== id) {
       res.sendStatus(400);

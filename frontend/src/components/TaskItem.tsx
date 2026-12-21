@@ -33,13 +33,15 @@ export function TaskItem({ task: initialTask }: TaskItemProps) {
   };
   return (
     <div className={styles.item}>
-      {<CheckButton
-        checked={task.isChecked}
-        onPress={() => {
-          void handleToggleCheck();
-        }}
-        disabled={isLoading}
-      />}
+      {
+        <CheckButton
+          checked={task.isChecked}
+          onPress={() => {
+            void handleToggleCheck();
+          }}
+          disabled={isLoading}
+        />
+      }
       <div
         className={
           task.isChecked //condition
