@@ -18,8 +18,12 @@ export function TaskItem({ task: initialTask }: TaskItemProps) {
 
     try {
       const result = await updateTask({
-        ...task,
+        _id: task._id,
+        title: task.title,
+        description: task.description,
         isChecked: !task.isChecked,
+        dateCreated: task.dateCreated,
+        assignee: task.assignee?._id,
       });
 
       if (result.success) {
