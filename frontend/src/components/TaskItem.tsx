@@ -1,7 +1,8 @@
 import { Dialog } from "@tritonse/tse-constellation";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { type Task, updateTask } from "src/api/tasks";
-import { CheckButton } from "src/components";
+import { CheckButton, UserTag } from "src/components";
 import styles from "src/components/TaskItem.module.css";
 
 export type TaskItemProps = {
@@ -18,8 +19,12 @@ export function TaskItem({ task: initialTask }: TaskItemProps) {
 
     try {
       const result = await updateTask({
-        ...task,
+        _id: task._id,
+        title: task.title,
+        description: task.description,
         isChecked: !task.isChecked,
+        dateCreated: task.dateCreated,
+        assignee: task.assignee?._id,
       });
 
       if (result.success) {
@@ -49,9 +54,14 @@ export function TaskItem({ task: initialTask }: TaskItemProps) {
             : styles.textContainer //value if false
         }
       >
-        <span className={styles.title}>{task.title}</span>
+        <span className={styles.title}>
+          <Link to={`/task/${task._id}`} className={styles.titleLink}>
+            {task.title}
+          </Link>
+        </span>
         {task.description && <span>{task.description}</span>}
       </div>
+      <UserTag user={task.assignee} className={styles.assignee} />
       <Dialog
         styleVersion="styled"
         variant="error"
