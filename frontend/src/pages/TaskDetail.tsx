@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getTask, type Task } from "src/api/tasks";
-import { Page } from "src/components";
+import { Page, TaskForm, UserTag } from "src/components";
 import styles from "src/pages/TaskDetail.module.css";
 
 export function TaskDetail() {
@@ -9,6 +9,7 @@ export function TaskDetail() {
 
   const [task, setTask] = useState<Task | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState<boolean>(false);
 
   useEffect(() => {
     const fetchTask = async () => {
@@ -46,41 +47,44 @@ export function TaskDetail() {
       <p>
         <Link to="/">Back to home</Link>
       </p>
-      <div className={styles.titleRow}>
-        <h2 className={styles.taskTitle}>{task.title}</h2>
-        <Link to={`/task/${id}/edit`} className={styles.editButton}>
-          {" "}
-          Edit task{" "}
-        </Link>
-      </div>
-      <p className={styles.description}>{task.description || "(no description)"}</p>
-      <div className={styles.details}>
-        <div className={styles.detailRow}>
-          <span className={styles.label}>Assignee</span>
-
-          <div className={styles.assignee}>
-            {task.assignee?.profilePictureUrl ? (
-              <img src={task.assignee.profilePictureUrl} alt="" className={styles.avatar} />
-            ) : (
-              <div className={styles.avatarPlaceholder}>
-                {task.assignee?.name?.charAt(0).toUpperCase() ?? "?"}
-              </div>
-            )}
-
-            <span>{task.assignee?.name ?? "Not Assigned"}</span>
+      {isEditing ? (
+        <TaskForm
+          mode="edit"
+          task={task}
+          onSubmit={(updatedTask) => {
+            setTask(updatedTask);
+            setIsEditing(false);
+          }}
+        />
+      ) : (
+        <>
+          <div className={styles.titleRow}>
+            <h2 className={styles.taskTitle}>{task.title}</h2>
+            <button className={styles.editButton} type="button" onClick={() => setIsEditing(true)}>
+              Edit task
+            </button>
           </div>
-        </div>
 
-        <div className={styles.detailRow}>
-          <span className={styles.label}>Status</span>
-          <span>{task.isChecked ? "Done" : "Not done"}</span>
-        </div>
+          <p className={styles.description}>{task.description || "(no description)"}</p>
 
-        <div className={styles.detailRow}>
-          <span className={styles.label}>Date created</span>
-          <span>{formattedDate}</span>
-        </div>
-      </div>
+          <div className={styles.details}>
+            <div className={styles.detailRow}>
+              <span className={styles.label}>Assignee</span>
+              <UserTag user={task.assignee} />
+            </div>
+
+            <div className={styles.detailRow}>
+              <span className={styles.label}>Status</span>
+              <span>{task.isChecked ? "Done" : "Not done"}</span>
+            </div>
+
+            <div className={styles.detailRow}>
+              <span className={styles.label}>Date created</span>
+              <span>{formattedDate}</span>
+            </div>
+          </div>
+        </>
+      )}
     </Page>
   );
 }

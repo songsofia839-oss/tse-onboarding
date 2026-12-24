@@ -1,6 +1,6 @@
 import { Dialog } from "@tritonse/tse-constellation";
 import { useState } from "react";
-import { createTask } from "src/api/tasks";
+import { createTask, updateTask } from "src/api/tasks";
 import { Button, TextField } from "src/components";
 import styles from "src/components/TaskForm.module.css";
 
@@ -41,6 +41,7 @@ type TaskFormErrors = {
 export function TaskForm({ mode, task, onSubmit }: TaskFormProps) {
   const [title, setTitle] = useState<string>(task?.title || "");
   const [description, setDescription] = useState<string>(task?.description || "");
+  const [assignee, setAssignee] = useState<string>(task?.assignee?._id || "");
   const [isLoading, setLoading] = useState<boolean>(false);
   const [errors, setErrors] = useState<TaskFormErrors>({});
 
@@ -49,36 +50,53 @@ export function TaskForm({ mode, task, onSubmit }: TaskFormProps) {
   // If it's non-null, there is an error, so we should display that error to the user.
   const [errorModalMessage, setErrorModalMessage] = useState<string | null>(null);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     // first, do any validation that we can on the frontend
     setErrors({});
     if (title.length === 0) {
       setErrors({ title: true });
       return;
     }
+    // Edit mode requires an existing task.
+    if (mode === "edit" && !task) {
+      setErrorModalMessage("Cannot edit a task that does not exist.");
+      return;
+    }
     setLoading(true);
-    createTask({ title, description })
-      .then((result) => {
-        if (result.success) {
+    try {
+      const result =
+        mode === "create"
+          ? await createTask({
+              title,
+              description,
+              ...(assignee.trim() ? { assignee: assignee.trim() } : {}),
+            })
+          : await updateTask({
+              _id: task!._id,
+              title,
+              description,
+              isChecked: task!.isChecked,
+              dateCreated: task!.dateCreated,
+              assignee: assignee.trim(),
+            });
+      if (result.success) {
+        if (mode === "create") {
           // clear the form
           setTitle("");
           setDescription("");
-          // only call onSubmit if it's NOT undefined
-          if (onSubmit) onSubmit(result.data);
-        } else {
-          // You should always clearly inform the user when something goes wrong.
-          // In this case, we're using the Constellation `Dialog` component to show a popup.
-          // For errors, you generally want to show some kind of error state or notification
-          // within your UI. If the problem is with the user's input, then use
-          // the error states of your smaller components (like the `TextField`s).
-          // If the problem is something we don't really control, such as network
-          // issues or an unexpected exception on the server side, then use a
-          // banner, modal, popup, or similar.
-          setErrorModalMessage(result.error);
+          setAssignee("");
         }
-        setLoading(false);
-      })
-      .catch(setErrorModalMessage);
+        if (onSubmit) onSubmit(result.data);
+      } else {
+        setErrorModalMessage(result.error);
+      }
+    } catch (error) {
+      setErrorModalMessage(
+        error instanceof Error ? error.message : "An unexpected error occurred.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const formTitle = mode === "create" ? "New task" : "Edit task";
@@ -108,14 +126,22 @@ export function TaskForm({ mode, task, onSubmit }: TaskFormProps) {
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
-        {/* set `type="primary"` on the button so the browser doesn't try to
-        handle it specially (because it's inside a `<form>`) */}
+      </div>
+      <div className={styles.formRow}>
+        <TextField
+          className={styles.textField}
+          label="Assignee ID (optional)"
+          value={assignee}
+          onChange={(event) => setAssignee(event.target.value)}
+        />
         <Button
           kind="primary"
           data-testid="task-save-button"
           label="Save"
           disabled={isLoading}
-          onClick={handleSubmit}
+          onClick={() => {
+            void handleSubmit();
+          }}
         />
       </div>
       {/* Use the Constellation Dialog component to display an error message if there's an error 

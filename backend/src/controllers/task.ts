@@ -70,7 +70,7 @@ export const createTask: RequestHandler = async (req, res, next) => {
       description,
       isChecked,
       dateCreated: Date.now(),
-      assignee,
+      ...(assignee ? { assignee } : {}),
     });
     const task = await TaskModel.findById(createdTask._id).populate("assignee");
     if (task === null) {
@@ -117,13 +117,18 @@ export const updateTask: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    const task = await TaskModel.findByIdAndUpdate(id, {
+    const updateFields = {
       title,
       description,
       isChecked,
       dateCreated,
-      assignee,
-    });
+    };
+
+    const update = assignee
+      ? { $set: { ...updateFields, assignee } }
+      : { $set: updateFields, $unset: { assignee: 1 } };
+
+    const task = await TaskModel.findByIdAndUpdate(id, update);
 
     if (task === null) {
       throw createHttpError(404, "task not found.");
